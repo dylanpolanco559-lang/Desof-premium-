@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>LX DESOFUSCADOR - WeAreDevs FULL</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            font-family: monospace;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .header {
+            background: rgba(10,14,27,0.9);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+            border: 2px solid #ff4444;
+        }
+        .lx-badge {
+            background: linear-gradient(135deg, #ff4444, #ff8888);
+            padding: 8px 25px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.5rem;
+            color: #0a0e27;
+            display: inline-block;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+        .panel {
+            background: rgba(10,14,23,0.95);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid #ff4444;
+        }
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ff4444;
+        }
+        .panel-title {
+            color: #ff4444;
+            font-weight: bold;
+        }
+        textarea {
+            width: 100%;
+            height: 500px;
+            background: #070b14;
+            border: 1px solid #2a2f45;
+            border-radius: 12px;
+            padding: 15px;
+            color: #e0e5ff;
+            font-family: monospace;
+            font-size: 12px;
+            resize: vertical;
+        }
+        button {
+            background: #2a2f45;
+            border: 1px solid #ff4444;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #ff4444;
+            color: #0a0e27;
+        }
+        .btn-primary {
+            background: #ff4444;
+            color: #0a0e27;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #6c7293;
+            margin-top: 25px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #ff4444;
+            color: #0a0e27;
+            padding: 12px 24px;
+            border-radius: 10px;
+            animation: fadeOut 2s ease forwards;
+            z-index: 1000;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%,-50%);
+            background: #0a0e27;
+            border: 2px solid #ff4444;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            z-index: 2000;
+            display: none;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #ff4444;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .stats {
+            background: #070b14;
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 11px;
+            color: #ff8888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <span class="lx-badge">LX DESOFUSCADOR</span>
+            <p style="color:#ff8888; margin-top:10px;">🔓 WeAreDevs FULL - Decimal, Octal, Hexadecimal, Tablas, Loadstring</p>
+        </div>
+
+        <div class="main-grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">📝 Código Ofuscado (WeAreDevs)</div>
+                </div>
+                <textarea id="inputCode" placeholder="Pega el script ofuscado de WeAreDevs aquí..."></textarea>
+                <button class="btn-primary" onclick="desofuscar()">🔓 Desofuscar</button>
+                <button onclick="clearInput()">🗑️ Limpiar</button>
+                <button onclick="loadExample()">📋 Ejemplo WeAreDevs</button>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">✅ Código Legible</div>
+                </div>
+                <textarea id="outputCode" readonly placeholder="El script desofuscado aparecerá aquí..."></textarea>
+                <button onclick="copyOutput()">📋 Copiar</button>
+                <div id="stats" class="stats"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Soporta formatos WeAreDevs: Tablas {120,121,122} | Hexadecimal \x48 | Unicode \u0048 | strings convertidas</p>
+        </div>
+    </div>
+
+    <div id="loadingOverlay" class="loading">
+        <div class="spinner"></div>
+        <h3 style="color:#ff4444">Desofuscando WeAreDevs...</h3>
+        <p style="color:#8b93b0;">Procesando múltiples capas</p>
+    </div>
+
+    <script>
+        let statsTotal = { decimal: 0, hex: 0, unicode: 0, octal: 0 };
+
+        function desofuscar() {
+            let code = document.getElementById('inputCode').value;
+            if (code.trim() === '') {
+                alert('❌ Pega código primero');
+                return;
+            }
+            
+            showLoading();
+            statsTotal = { decimal: 0, hex: 0, unicode: 0, octal: 0 };
+            
+            setTimeout(() => {
+                try {
+                    let result = code;
+                    
+                    // ========== 1. EXTRAER LOADSTRING ==========
+                    let loadstringMatch = result.match(/loadstring\(\[\[(.*?)\]\]\(\)/s);
+                    if (loadstringMatch) {
+                        result = loadstringMatch[1];
+                    }
+                    
+                    // ========== 2. DECODIFICAR TABLAS DE NÚMEROS ==========
+                    // Formato: {"\070\115\121", "\102\107\097", ...}
+                    let tablaMatch = result.match(/"\\\d{3}[^"]*"/g);
+                    if (tablaMatch) {
+                        for (let match of tablaMatch) {
+                            let decodificado = match.replace(/\\\d{3}/g, function(octal) {
+                                let num = parseInt(octal.substring(1), 8);
+                                statsTotal.octal++;
+                                return String.fromCharCode(num);
+                            });
+                            result = result.replace(match, '"' + decodificado.slice(1, -1) + '"');
+                        }
+                    }
+                    
+                    // ========== 3. CONVERTIR HEXADECIMAL \xXX ==========
+                    let hexMatch = result.match(/\\x[0-9a-fA-F]{2}/g);
+                    if (hexMatch) statsTotal.hex = hexMatch.length;
+                    result = result.replace(/\\x([0-9a-fA-F]{2})/g, function(m, hex) {
+                        return String.fromCharCode(parseInt(hex, 16));
+                    });
+                    
+                    // ========== 4. CONVERTIR UNICODE \uXXXX ==========
+                    let unicodeMatch = result.match(/\\u[0-9a-fA-F]{4}/g);
+                    if (unicodeMatch) statsTotal.unicode = unicodeMatch.length;
+                    result = result.replace(/\\u([0-9a-fA-F]{4})/g, function(m, hex) {
+                        return String.fromCharCode(parseInt(hex, 16));
+                    });
+                    
+                    // ========== 5. CONVERTIR DECIMAL EN TABLAS {108,111,99} ==========
+                    let decimalTableMatch = result.match(/{(\d+(?:,\s*\d+)*)}/g);
+                    if (decimalTableMatch) {
+                        for (let match of decimalTableMatch) {
+                            let numeros = match.slice(1, -1).split(',').map(n => parseInt(n.trim()));
+                            let texto = '';
+                            for (let num of numeros) {
+                                if (!isNaN(num) && num > 0) {
+                                    texto += String.fromCharCode(num);
+                                    statsTotal.decimal++;
+                                }
+                            }
+                            if (texto.length > 0) {
+                                result = result.replace(match, '"' + texto + '"');
+                            }
+                        }
+                    }
+                    
+                    // ========== 6. LIMPIAR CÓDIGO BASURA ==========
+                    result = result.replace(/local function \w+\(\)[\s\S]*?end/g, '');
+                    result = result.replace(/while \w+ do[\s\S]*?end/g, '');
+                    result = result.replace(/for \w+,\w+ in ipairs\([\s\S]*?end/g, '');
+                    result = result.replace(/do local \w+=\w+\.\w+ local \w+=\{\}/g, '');
+                    result = result.replace(/\n\s*\n\s*\n/g, '\n\n');
+                    
+                    // ========== 7. FORMATEAR ==========
+                    result = formatearCodigo(result);
+                    
+                    document.getElementById('outputCode').value = result;
+                    document.getElementById('stats').innerHTML = `
+                        📊 <strong>WeAreDevs Desofuscado:</strong><br>
+                        🔢 Decimales en tablas: ${statsTotal.decimal}<br>
+                        🔤 Hexadecimal (\\x): ${statsTotal.hex}<br>
+                        🌐 Unicode (\\u): ${statsTotal.unicode}<br>
+                        🔢 Octal (\\000): ${statsTotal.octal}<br>
+                        ─────────────────────────<br>
+                        ✅ Total caracteres convertidos: ${statsTotal.decimal + statsTotal.hex + statsTotal.unicode + statsTotal.octal}
+                    `;
+                    
+                    if (statsTotal.decimal + statsTotal.hex + statsTotal.unicode + statsTotal.octal === 0) {
+                        alert('⚠️ No se detectaron formatos WeAreDevs. ¿El script está ofuscado con WeAreDevs?');
+                    } else {
+                        alert(`✅ Desofuscado: ${statsTotal.decimal + statsTotal.hex + statsTotal.unicode + statsTotal.octal} caracteres convertidos`);
+                    }
+                    hideLoading();
+                    
+                } catch(e) {
+                    alert('❌ Error: ' + e.message);
+                    hideLoading();
+                }
+            }, 300);
+        }
+        
+        function formatearCodigo(code) {
+            let indent = 0;
+            let lines = code.split('\n');
+            let result = [];
+            for (let line of lines) {
+                let trimmed = line.trim();
+                if (trimmed === '') { result.push(''); continue; }
+                if (trimmed.match(/^end\b/) || trimmed.match(/^else\b/) || trimmed.match(/^elseif\b/)) {
+                    indent = Math.max(0, indent - 1);
+                }
+                let indentStr = '    '.repeat(indent);
+                result.push(indentStr + trimmed);
+                if (trimmed.match(/then\b/) || trimmed.match(/do\b/) || trimmed.match(/function\b/)) {
+                    indent++;
+                }
+                indent = Math.max(0, indent);
+            }
+            return result.join('\n');
+        }
+        
+        function copyOutput() {
+            let output = document.getElementById('outputCode');
+            if (output.value === '') { alert('❌ No hay resultado'); return; }
+            output.select();
+            document.execCommand('copy');
+            alert('📋 Copiado');
+        }
+        
+        function clearInput() {
+            document.getElementById('inputCode').value = '';
+            document.getElementById('outputCode').value = '';
+            document.getElementById('stats').innerHTML = '';
+        }
+        
+        function loadExample() {
+            document.getElementById('inputCode').value = `--[[ v1.0.0 https://wearedevs.net/obfuscator ]] return(function(...)local i={"\\070\\115\\121\\055\\049\\076\\115\\082\\108\\120\\061\\061","\\102\\107\\097\\067\\073\\067\\110\\051\\077\\089\\061\\061"} local function D(D)return i[D+(-328073-(-344709))]end return(function(i,O,Z,S,h,K,R,e,B,t,F,a) print("Script desofuscado correctamente") end)end)()`;
+            alert('📝 Ejemplo WeAreDevs cargado. Click en Desofuscar');
+        }
+        
+        function showLoading() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+        
+        function hideLoading() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+    </script>
+</body>
+  </html>
